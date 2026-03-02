@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tambola</title>
+<link rel="stylesheet" href="secondstyle.css">
+</head>
+
+<body>
+<header>
+  <a href="index.html"><button class="board">
+    <img src="back.png" alt="back" height="20"> Tambola Ticket
+  </button></a>
+</header>
+
+<span>Tambola Board</span>
+
+<div class="grid" id="grid"></div>
+
+<button id="playBtn">Play</button>
+<button id="resetBtn">Reset</button>
+<button id="pauseBtn">Pause</button>
+
+<script>
+const grid   = document.getElementById('grid');
+const play   = document.getElementById('playBtn');
+const reset  = document.getElementById('resetBtn');
+const pause  = document.getElementById('pauseBtn');
+let remaining = [], timer = null, isPaused = false;
+
+/* ---------- speech-synthesis helpers ---------- */
+let synth      = window.speechSynthesis;
+let voicesReady = false;
+let defaultVoice = null;
+
+function loadVoices() {
+  const v = synth.getVoices();
+  if (v.length) {
+    voicesReady  = true;
+    defaultVoice = v.find(v => v.lang.startsWith('en')) || v[0];
+  }
+}
+loadVoices();
+if (!voicesReady) synth.addEventListener('voiceschanged', loadVoices);
+
+function speakNumber(str){
+  if (!voicesReady) return;
+  const utter = new SpeechSynthesisUtterance(String(parseInt(str,10)));
+  if (defaultVoice) utter.voice = defaultVoice;
+  synth.cancel();
+  synth.speak(utter);
+}
+/* --------------------------------------------- */
+
+function init(){
+  grid.innerHTML = '';
+  remaining = [];
+  for (let i = 1; i <= 90; i++){
+    const num = i.toString().padStart(2,'0');
+    const div = document.createElement('div');
+    div.className = 'cell';
+    div.textContent = num;
+    div.dataset.num = num;
+    grid.appendChild(div);
+    remaining.push(num);
+  }
+  play.disabled = false;
+  pause.disabled = true;
+  isPaused = false;
+}
+
+function pick(){
+  if (!remaining.length){
+    clearInterval(timer);
+    play.disabled = true;
+    pause.disabled = true;
+    return;
+  }
+  const idx = Math.floor(Math.random() * remaining.length);
+  const num = remaining.splice(idx,1)[0];
+  grid.querySelector(`[data-num="${num}"]`).classList.add('picked');
+  speakNumber(num);
+}
+
+play.onclick = () => {
+  if (!isPaused) {
+    pick();
+    timer = setInterval(pick, 4000);
+  } else {
+    timer = setInterval(pick, 4000);
+  }
+  isPaused = false;
+  play.disabled = true;
+  pause.disabled = false;
+};
+
+pause.onclick = () => {
+  clearInterval(timer);
+  isPaused = true;
+  play.disabled = false;
+  pause.disabled = true;
+};
+
+reset.onclick = () => {
+  clearInterval(timer);
+  synth.cancel();
+  init();
+};
+
+init();
+</script>
+
+</body>
+</html>
